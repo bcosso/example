@@ -38,6 +38,13 @@ type Executable struct {
 	Data    []string
 }
 
+type IntermediateLanguageAST struct {
+	CommandName  string
+	CommandType  string
+	Children     []IntermediateLanguageAST
+	ExecuteLater []IntermediateLanguageAST
+}
+
 const (
 	MOV   uint16 = 0x0001
 	MOV_A        = 0x000A
@@ -64,10 +71,12 @@ func RunVM(row map[string]interface{}, bin Executable) {
 }
 func CompileSQL(query string) Executable {
 	var bin Executable
+	var il IntermediateLanguageAST
 
 	ast := sqlparserproject.ExecuteParsingProcess(query)
 
-	ReadThrough(ast, &bin)
+	ReadThroughASTtoIL(ast, &il)
+	ReadThroughILtoBIN(il, &bin)
 
 	mocProgram := []uint32{
 		0x00010042,
@@ -81,7 +90,8 @@ func CompileSQL(query string) Executable {
 
 }
 
-func ReadThrough(tree sqlparserproject.CommandTree, bin *Executable) {
+func ReadThroughASTtoIL(tree sqlparserproject.CommandTree, il *IntermediateLanguageAST) {
+	//need to identify if we have select in the beginning or we already went through it
 	for _, leaf := range tree.CommandParts {
 		switch strings.ToLower(leaf.TypeToken) {
 		case "select":
@@ -93,5 +103,9 @@ func ReadThrough(tree sqlparserproject.CommandTree, bin *Executable) {
 		}
 
 	}
+
+}
+
+func ReadThroughILtoBIN(il IntermediateLanguageAST, bin *Executable) {
 
 }
