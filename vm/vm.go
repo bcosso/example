@@ -92,15 +92,20 @@ func CompileSQL(query string) Executable {
 
 func ReadThroughASTtoIL(tree sqlparserproject.CommandTree, il *IntermediateLanguageAST) {
 	//need to identify if we have select in the beginning or we already went through it
+	var laterProcess []sqlparserproject.CommandTree
 	for _, leaf := range tree.CommandParts {
 		switch strings.ToLower(leaf.TypeToken) {
 		case "select":
+			laterProcess = append(laterProcess, leaf)
 			break
 		case "join":
 			_hAction.ExecuteJoin(&tree)
 		default:
 			break
 		}
+
+	}
+	if len(laterProcess) > 0 {
 
 	}
 
