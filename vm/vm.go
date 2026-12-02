@@ -95,9 +95,17 @@ func ReadThroughASTtoIL(tree sqlparserproject.CommandTree, il *IntermediateLangu
 	var laterProcess []sqlparserproject.CommandTree
 	for _, leaf := range tree.CommandParts {
 		switch strings.ToLower(leaf.TypeToken) {
-		case "select":
+		case "fields_select":
 			laterProcess = append(laterProcess, leaf)
 			break
+		case "tables_from":
+		case "where_fields":
+			ReadThroughASTtoIL(leaf, il)
+		case "tables_from_command":
+			//
+
+		case "field_select_to_show":
+
 		case "join":
 			_hAction.ExecuteJoin(&tree)
 		default:
