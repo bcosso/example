@@ -38,11 +38,19 @@ type Executable struct {
 	Data    []string
 }
 
+type Instruction struct {
+	Instruction string
+	Reference   map[string]*interface{}
+}
+
 type IntermediateLanguageAST struct {
-	CommandName  string
-	CommandType  string
-	Children     []IntermediateLanguageAST
-	ExecuteLater []IntermediateLanguageAST
+	CommandName     string
+	CommandType     string
+	InstructionList []Instruction
+	Param1          string
+	Param2          string
+	Children        []IntermediateLanguageAST
+	ExecuteLater    []IntermediateLanguageAST
 }
 
 const (
@@ -72,10 +80,11 @@ func RunVM(row map[string]interface{}, bin Executable) {
 func CompileSQL(query string) Executable {
 	var bin Executable
 	var il IntermediateLanguageAST
+	var dwordList []string
 
 	ast := sqlparserproject.ExecuteParsingProcess(query)
 
-	ReadThroughASTtoIL(ast, &il)
+	ReadThroughASTtoIL(ast, &il, &dwordList)
 	ReadThroughILtoBIN(il, &bin)
 
 	mocProgram := []uint32{
@@ -90,7 +99,7 @@ func CompileSQL(query string) Executable {
 
 }
 
-func ReadThroughASTtoIL(tree sqlparserproject.CommandTree, il *IntermediateLanguageAST) {
+func ReadThroughASTtoIL(tree sqlparserproject.CommandTree, il *IntermediateLanguageAST, dwordList *[]string) {
 	//need to identify if we have select in the beginning or we already went through it
 	var laterProcess []sqlparserproject.CommandTree
 	for _, leaf := range tree.CommandParts {
@@ -100,9 +109,18 @@ func ReadThroughASTtoIL(tree sqlparserproject.CommandTree, il *IntermediateLangu
 			break
 		case "tables_from":
 		case "where_fields":
-			ReadThroughASTtoIL(leaf, il)
+			ReadThroughASTtoIL(leaf, il, dwordList)
 		case "tables_from_command":
 			//
+			var lineInst Instruction
+			lineInst.Instruction = "iterate"
+			ref := make(map[string]interface{})
+
+			word := leaf.ClauseName
+			*dwordList = append(*dwordList, word)
+			ref["table"] = len(*dwordList) - 1
+
+			//lineInst.Reference =
 
 		case "field_select_to_show":
 
